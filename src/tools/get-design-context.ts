@@ -1,3 +1,4 @@
+import { join as joinPath } from 'path';
 import { z } from 'zod';
 import * as promptsEnUS from '../prompts/en-US.ts';
 import * as promptsZhCN from '../prompts/zh-CN.ts';
@@ -10,6 +11,8 @@ import {
 import { convertHtmlToTailwind } from '../utils/css-to-tailwind.ts';
 import { extractDesignTokens } from '../utils/design-tokens.ts';
 import {
+  resolveDesignDir,
+  SLICES_DIR_NAME,
   writeDesignFiles,
   type FileDeliveryResult,
   type FileInfo
@@ -19,6 +22,10 @@ import {
   convertLanhuToHtml,
   localizeImageUrls
 } from '../utils/schema-to-html.ts';
+import {
+  deriveMappingSlices,
+  type DerivedMapping
+} from '../utils/slice-sources.ts';
 import { formatStopError } from '../utils/stop-instruction.ts';
 import { parseLanhuUrl } from '../utils/url-parser.ts';
 import type { ServerConfig } from '../types/config.ts';
@@ -120,10 +127,7 @@ export function registerGetDesignContext({
           mappingEntries = Object.entries(localized.mapping) as Array<
             [string, string]
           >;
-          const curlLines = mappingEntries
-            .map(([l, r]) => `  curl -o "${l}" "${r}"`)
-            .join('\n');
-          mappingText = p.imageMappingText(mappingEntries.length, curlLines);
+          mappingText = buildMappingText(p, mappingEntries);
         }
       } catch (e) {
         return {
@@ -144,8 +148,9 @@ export function registerGetDesignContext({
 
       // Extract sketch-based design tokens as an extra reference block when available.
       let designTokens: string | undefined;
+      let sketchJson: Record<string, unknown> | undefined;
       try {
-        const sketchJson = await getSketchJson(designRequest);
+        sketchJson = await getSketchJson(designRequest);
         const tokens = extractDesignTokens(sketchJson);
         if (tokens) {
           designTokens = `${p.DESIGN_TOKENS_HEADER}\n${tokens
@@ -199,10 +204,45 @@ export function registerGetDesignContext({
 
       if (resolvedMode === 'files') {
         const resolved = resolveOutDir(config.outDir);
+        const designDir = resolveDesignDir(resolved.path, design.name, imageId);
+        const slicesDir = joinPath(designDir, SLICES_DIR_NAME);
+
+        // Replace 1x downloads with slices derived from the 4x sketch source,
+        // so the output matches what Lanhu's UI shows. Entries without a 4x
+        // source keep the original download.
+        let derived: DerivedMapping | undefined;
+        if (mappingEntries && sketchJson) {
+          try {
+            derived = await deriveMappingSlices({
+              sketch: sketchJson,
+              entries: mappingEntries,
+              download: url => downloadImage({ imgUrl: url })
+            });
+          } catch (e) {
+            return {
+              isError: true,
+              content: [
+                {
+                  type: 'text',
+                  text: formatStopError(
+                    p.ERROR_SLICE_SOURCE(
+                      e instanceof Error ? e.message : String(e)
+                    ),
+                    p.ERROR_STOP_INSTRUCTION
+                  )
+                }
+              ]
+            };
+          }
+        }
 
         // Same content blocks inline emits, joined into a single markdown bundle.
         const bundleBlocks: string[] = [`${htmlLabel}${htmlCode}`];
-        if (mappingText) bundleBlocks.push(mappingText);
+        if (mappingEntries) {
+          bundleBlocks.push(
+            buildMappingText(p, mappingEntries, derived?.stems, slicesDir)
+          );
+        }
         if (designTokens) bundleBlocks.push(designTokens);
         bundleBlocks.push(guideText);
         const contextBody = bundleBlocks.join('\n\n');
@@ -214,7 +254,8 @@ export function registerGetDesignContext({
             imageId,
             designName: design.name,
             contextBody,
-            previewBuffer
+            previewBuffer,
+            slices: derived?.files
           });
         } catch (e) {
           return {
@@ -277,4 +318,25 @@ function pushResourceLink(
     name,
     mimeType: file.mimeType
   });
+}
+
+// Entries with a derived slice are copied with cp; the rest keep curl.
+// Without derived slices the output is identical to the original curl-only mapping.
+function buildMappingText(
+  p: Pick<typeof promptsZhCN, 'imageMappingText' | 'localSliceText'>,
+  entries: Array<[string, string]>,
+  stems?: Map<string, string>,
+  slicesDir?: string
+): string {
+  const lines = entries.map(([local, remote]) => {
+    const stem = stems?.get(local);
+    return stem && slicesDir
+      ? `  cp "${joinPath(slicesDir, `${stem}.png`)}" "${local}"`
+      : `  curl -o "${local}" "${remote}"`;
+  });
+  const text = p.imageMappingText(entries.length, lines.join('\n'));
+  if (stems && stems.size > 0 && slicesDir) {
+    return `${text}\n${p.localSliceText(slicesDir)}`;
+  }
+  return text;
 }

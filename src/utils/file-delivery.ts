@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'fs/promises';
 import { resolve as resolvePath } from 'path';
 import { pathToFileURL } from 'url';
+import type { SliceFile } from './slice-sources.ts';
 
 export interface FileInfo {
   path: string;
@@ -24,6 +25,8 @@ export interface FileDeliveryInput {
    */
   contextBody: string;
   previewBuffer?: Buffer;
+  /** Derived slices written into `<designDir>/slices/`. */
+  slices?: SliceFile[];
 }
 
 export interface FileDeliveryResult {
@@ -68,11 +71,24 @@ export function sanitizeDesignDirName(
   return safeImageId ? `${safeName}-${safeImageId}` : safeName;
 }
 
+export const SLICES_DIR_NAME = 'slices';
+
+export function resolveDesignDir(
+  outDir: string,
+  designName: string,
+  imageId: string
+): string {
+  return resolvePath(outDir, sanitizeDesignDirName(designName, imageId));
+}
+
 export async function writeDesignFiles(
   input: FileDeliveryInput
 ): Promise<FileDeliveryResult> {
-  const dirName = sanitizeDesignDirName(input.designName, input.imageId);
-  const designDir = resolvePath(input.outDir, dirName);
+  const designDir = resolveDesignDir(
+    input.outDir,
+    input.designName,
+    input.imageId
+  );
 
   await mkdir(designDir, { recursive: true });
 
@@ -87,6 +103,14 @@ export async function writeDesignFiles(
   if (input.previewBuffer) {
     const previewPath = resolvePath(designDir, 'preview.png');
     preview = await writeBinary(previewPath, input.previewBuffer, 'image/png');
+  }
+
+  if (input.slices && input.slices.length > 0) {
+    const slicesDir = resolvePath(designDir, SLICES_DIR_NAME);
+    await mkdir(slicesDir, { recursive: true });
+    for (const slice of input.slices) {
+      await writeFile(resolvePath(slicesDir, slice.fileName), slice.data);
+    }
   }
 
   return {

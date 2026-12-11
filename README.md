@@ -13,7 +13,7 @@
 - 🧱 补充 `Design Tokens` 和设计预览图，方便下游模型继续实现和视觉校验
 - 🧭 附带面向下游 AI 的实现指引，明确优先级、适配方式和约束条件
 - ⚙️ 支持通过 CLI 参数和环境变量配置 `Tailwind` 输出、跳过切图、单位缩放和提示语言
-- 📦 提供 `inline` / `files` 两种产出模式：默认 `inline` 直接在 tool result 返回全部内容；`files` 把 HTML、切图映射、Design Tokens、Guide 打包成 `context.md` + `preview.png` 落盘并只回传 `resource_link`，规避大设计稿命中 MCP 客户端 tool 输出 token 上限（例如 Claude Code 默认 `MAX_MCP_OUTPUT_TOKENS=25000`）的截断问题
+- 📦 提供 `inline` / `files` 两种产出模式：默认 `inline` 直接在 tool result 返回全部内容；`files` 把 HTML、切图映射、Design Tokens、Guide 打包成 `context.md` + `preview.png` 落盘并只回传 `resource_link`，规避大设计稿命中 MCP 客户端 tool 输出 token 上限（例如 Claude Code 默认 `MAX_MCP_OUTPUT_TOKENS=25000`）的截断问题。files 模式下，若设计稿存在 4x 切图源，会在 `slices/` 下派生 `icon-N.png`（1x）、`icon-N@2x.png`、`icon-N@3x.png`，与蓝湖网页端“下载切图”结果一致，映射中对应条目使用 `cp` 复制，其余仍使用 `curl` 下载
 
 ## 文档
 

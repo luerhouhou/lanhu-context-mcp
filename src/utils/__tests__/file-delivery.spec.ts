@@ -125,6 +125,20 @@ describe('writeDesignFiles', () => {
     expect(result.files.preview).toBeUndefined();
   });
 
+  test('writes derived slices into the slices/ subdirectory', async () => {
+    const result = await writeDesignFiles({
+      outDir: tmpRoot,
+      imageId: 'img5',
+      designName: 'WithSlices',
+      contextBody: 'body',
+      slices: [{ fileName: 'icon-1@2x.png', data: Buffer.from('png-2x') }]
+    });
+    const written = await readFile(
+      resolvePath(result.dir, 'slices', 'icon-1@2x.png')
+    );
+    expect(written.toString()).toBe('png-2x');
+  });
+
   test('file URIs are file:// URLs of the same path', async () => {
     const result = await writeDesignFiles({
       outDir: tmpRoot,

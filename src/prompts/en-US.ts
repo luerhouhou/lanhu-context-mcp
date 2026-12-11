@@ -24,6 +24,14 @@ export function imageMappingText(count: number, curlLines: string): string {
 
 export const DESIGN_TOKENS_HEADER = 'Design Tokens (supplementary reference)';
 
+export function localSliceText(slicesDir: string): string {
+  return (
+    `Slice derivation: the cp commands above copy slices derived from the design's 4x source, which match the design visually and take precedence. ` +
+    `Derived slices are in ${slicesDir}: {icon}.png is 1x, {icon}@2x.png is 2x, and {icon}@3x.png is 3x. Place 2x/3x according to the target project's multi-resolution asset convention. ` +
+    `For Windows, convert the cp commands to Copy-Item. Mappings without a cp command still use curl.`
+  );
+}
+
 export function guideText(
   projectName: string | undefined,
   designName: string
@@ -56,3 +64,6 @@ export const ERROR_IMAGE_DOWNLOAD = (msg: string): string =>
 
 export const ERROR_DESIGN_TOKENS = (msg: string): string =>
   `Failed to extract design tokens: ${msg}`;
+
+export const ERROR_SLICE_SOURCE = (msg: string): string =>
+  `Failed to derive multi-scale slices from the 4x source: ${msg}`;

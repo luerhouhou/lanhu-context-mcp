@@ -91,6 +91,7 @@
     "css-to-tailwindcss4": "^0.0.3",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "pngjs": "^7.0.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -98,6 +99,7 @@
     "@refinist/prettier-config": "^1.2.0",
     "@types/express": "^5.0.6",
     "@types/node": "^25.6.0",
+    "@types/pngjs": "^6.0.5",
     "@typescript/native-preview": "7.0.0-dev.20260422.1",
     "@vitest/coverage-v8": "4.1.4",
     "bumpp": "^11.0.1",

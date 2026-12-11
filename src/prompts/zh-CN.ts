@@ -24,6 +24,14 @@ export function imageMappingText(count: number, curlLines: string): string {
 
 export const DESIGN_TOKENS_HEADER = 'Design Tokens（补充参考）';
 
+export function localSliceText(slicesDir: string): string {
+  return (
+    `切图派生说明：以下 cp 命令复制的切图由设计稿 4x 源图派生，与设计稿视觉一致，优先使用。` +
+    `派生切图位于 ${slicesDir}，其中 {icon}.png 为 1x，{icon}@2x.png 为 2x，{icon}@3x.png 为 3x，请按目标项目的多倍图规范放置 2x/3x。` +
+    `Windows 环境请将 cp 命令转换为 Copy-Item。未列出 cp 的映射仍使用 curl 下载。`
+  );
+}
+
 export function guideText(
   projectName: string | undefined,
   designName: string
@@ -56,3 +64,6 @@ export const ERROR_IMAGE_DOWNLOAD = (msg: string): string =>
 
 export const ERROR_DESIGN_TOKENS = (msg: string): string =>
   `Design Tokens 提取失败：${msg}`;
+
+export const ERROR_SLICE_SOURCE = (msg: string): string =>
+  `派生多倍图切图失败：${msg}`;
