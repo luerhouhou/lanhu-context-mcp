@@ -1,4 +1,3 @@
-import { join as joinPath } from 'path';
 import { z } from 'zod';
 import * as promptsEnUS from '../prompts/en-US.ts';
 import * as promptsZhCN from '../prompts/zh-CN.ts';
@@ -11,8 +10,6 @@ import {
 import { convertHtmlToTailwind } from '../utils/css-to-tailwind.ts';
 import { extractDesignTokens } from '../utils/design-tokens.ts';
 import {
-  resolveDesignDir,
-  SLICES_DIR_NAME,
   writeDesignFiles,
   type FileDeliveryResult,
   type FileInfo
@@ -22,10 +19,6 @@ import {
   convertLanhuToHtml,
   localizeImageUrls
 } from '../utils/schema-to-html.ts';
-import {
-  deriveMappingSlices,
-  type DerivedMapping
-} from '../utils/slice-sources.ts';
 import { formatStopError } from '../utils/stop-instruction.ts';
 import { parseLanhuUrl } from '../utils/url-parser.ts';
 import type { ServerConfig } from '../types/config.ts';
@@ -204,44 +197,13 @@ export function registerGetDesignContext({
 
       if (resolvedMode === 'files') {
         const resolved = resolveOutDir(config.outDir);
-        const designDir = resolveDesignDir(resolved.path, design.name, imageId);
-        const slicesDir = joinPath(designDir, SLICES_DIR_NAME);
 
-        // Replace 1x downloads with slices derived from the 4x sketch source,
-        // so the output matches what Lanhu's UI shows. Entries without a 4x
-        // source keep the original download.
-        let derived: DerivedMapping | undefined;
-        if (mappingEntries && sketchJson) {
-          try {
-            derived = await deriveMappingSlices({
-              sketch: sketchJson,
-              entries: mappingEntries,
-              download: url => downloadImage({ imgUrl: url })
-            });
-          } catch (e) {
-            return {
-              isError: true,
-              content: [
-                {
-                  type: 'text',
-                  text: formatStopError(
-                    p.ERROR_SLICE_SOURCE(
-                      e instanceof Error ? e.message : String(e)
-                    ),
-                    p.ERROR_STOP_INSTRUCTION
-                  )
-                }
-              ]
-            };
-          }
-        }
-
+        // Slices are not derived here. get_design_slices derives only the ones
+        // the user selects, so nothing is downloaded before confirmation.
         // Same content blocks inline emits, joined into a single markdown bundle.
         const bundleBlocks: string[] = [`${htmlLabel}${htmlCode}`];
         if (mappingEntries) {
-          bundleBlocks.push(
-            buildMappingText(p, mappingEntries, derived?.stems, slicesDir)
-          );
+          bundleBlocks.push(buildMappingText(p, mappingEntries, true));
         }
         if (designTokens) bundleBlocks.push(designTokens);
         bundleBlocks.push(guideText);
@@ -254,8 +216,7 @@ export function registerGetDesignContext({
             imageId,
             designName: design.name,
             contextBody,
-            previewBuffer,
-            slices: derived?.files
+            previewBuffer
           });
         } catch (e) {
           return {
@@ -320,23 +281,17 @@ function pushResourceLink(
   });
 }
 
-// Entries with a derived slice are copied with cp; the rest keep curl.
-// Without derived slices the output is identical to the original curl-only mapping.
+// Lists a curl command for each mapping entry. Files mode uses the on-demand
+// wording, because slices are derived later by get_design_slices.
 function buildMappingText(
-  p: Pick<typeof promptsZhCN, 'imageMappingText' | 'localSliceText'>,
+  p: Pick<typeof promptsZhCN, 'imageMappingText' | 'imageMappingOnDemandText'>,
   entries: Array<[string, string]>,
-  stems?: Map<string, string>,
-  slicesDir?: string
+  onDemand = false
 ): string {
-  const lines = entries.map(([local, remote]) => {
-    const stem = stems?.get(local);
-    return stem && slicesDir
-      ? `  cp "${joinPath(slicesDir, `${stem}.png`)}" "${local}"`
-      : `  curl -o "${local}" "${remote}"`;
-  });
-  const text = p.imageMappingText(entries.length, lines.join('\n'));
-  if (stems && stems.size > 0 && slicesDir) {
-    return `${text}\n${p.localSliceText(slicesDir)}`;
-  }
-  return text;
+  const curlLines = entries
+    .map(([local, remote]) => `  curl -o "${local}" "${remote}"`)
+    .join('\n');
+  return onDemand
+    ? p.imageMappingOnDemandText(entries.length, curlLines)
+    : p.imageMappingText(entries.length, curlLines);
 }

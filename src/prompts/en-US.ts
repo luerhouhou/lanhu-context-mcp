@@ -24,11 +24,17 @@ export function imageMappingText(count: number, curlLines: string): string {
 
 export const DESIGN_TOKENS_HEADER = 'Design Tokens (supplementary reference)';
 
-export function localSliceText(slicesDir: string): string {
+export function imageMappingOnDemandText(
+  count: number,
+  curlLines: string
+): string {
   return (
-    `Slice derivation: the cp commands above copy slices derived from the design's 4x source, which match the design visually and take precedence. ` +
-    `Derived slices are in ${slicesDir}: {icon}.png is 1x, {icon}@2x.png is 2x, and {icon}@3x.png is 3x. Place 2x/3x according to the target project's multi-resolution asset convention. ` +
-    `For Windows, convert the cp commands to Copy-Item. Mappings without a cp command still use curl.`
+    `Image download mappings (${count} total):\n` +
+    `Slices are not downloaded at this stage. An example path structure is ./src/assets/{design-name}/{icon-index}.{ext}, and names follow the same rules as below: semantic, kebab-case by default.\n` +
+    `After the user confirms a slice is needed, call the get_design_slices tool with url, dir (the directory containing this context.md), and names (slice file names such as icon-3.png) to derive it on demand.\n` +
+    `The curl commands below are a fallback only: run one only when its slice has no derived result. Do not run them in bulk.\n` +
+    `${curlLines}\n` +
+    `For Windows, convert the curl commands above to Invoke-WebRequest.`
   );
 }
 
@@ -67,3 +73,33 @@ export const ERROR_DESIGN_TOKENS = (msg: string): string =>
 
 export const ERROR_SLICE_SOURCE = (msg: string): string =>
   `Failed to derive multi-scale slices from the 4x source: ${msg}`;
+
+export const SLICES_TOOL_DESCRIPTION =
+  'Derive the selected multi-scale slices (1x/2x/3x) of a Lanhu design into the slices/ subdirectory of a directory. Slices that are not requested are not downloaded.';
+
+export const SLICES_URL_DESCRIPTION =
+  'The same Lanhu design detail link used by get_design_context.';
+
+export const SLICES_DIR_DESCRIPTION =
+  'An existing design directory containing context.md. Slices are written into its slices/ subdirectory.';
+
+export const SLICES_NAMES_DESCRIPTION =
+  'Slice file names to derive, such as icon-3.png. They must match the file names in context.md.';
+
+export const ERROR_SLICES_DISABLED =
+  'skip-slices is enabled, so slices cannot be derived.';
+
+export const ERROR_SLICE_DIR_MISSING = (dir: string): string =>
+  `context.md is missing from the directory: ${dir}`;
+
+export const ERROR_SLICE_NAMES_UNKNOWN = (
+  unknown: string[],
+  available: string[]
+): string =>
+  `Slices not found in context.md: ${unknown.join(', ')}. Available slices: ${available.join(', ')}`;
+
+export const SLICES_WRITTEN = (names: string[]): string =>
+  `Derived slices (written to slices/): ${names.join(', ')}`;
+
+export const SLICES_NO_SOURCE = (names: string[]): string =>
+  `These slices have no 4x source and cannot be derived. Download them with the curl commands in context.md instead: ${names.join(', ')}`;

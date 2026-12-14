@@ -24,11 +24,17 @@ export function imageMappingText(count: number, curlLines: string): string {
 
 export const DESIGN_TOKENS_HEADER = 'Design Tokens（补充参考）';
 
-export function localSliceText(slicesDir: string): string {
+export function imageMappingOnDemandText(
+  count: number,
+  curlLines: string
+): string {
   return (
-    `切图派生说明：以下 cp 命令复制的切图由设计稿 4x 源图派生，与设计稿视觉一致，优先使用。` +
-    `派生切图位于 ${slicesDir}，其中 {icon}.png 为 1x，{icon}@2x.png 为 2x，{icon}@3x.png 为 3x，请按目标项目的多倍图规范放置 2x/3x。` +
-    `Windows 环境请将 cp 命令转换为 Copy-Item。未列出 cp 的映射仍使用 curl 下载。`
+    `图片资源映射（共 ${count} 个）：\n` +
+    `切图不在此阶段下载。路径结构示例为 ./src/assets/{设计稿名称}/{icon-序号}.{ext}，命名规则同下载方式：语义化，默认使用小写连接符（kebab-case）。\n` +
+    `确认需要某个切图后，再调用 get_design_slices 工具，传入 url、dir（本 context.md 所在目录）与 names（切图文件名，如 icon-3.png）按需派生。\n` +
+    `下面的 curl 命令仅作为回退：某个切图没有派生结果时才执行，请勿批量执行。\n` +
+    `${curlLines}\n` +
+    `Windows 环境请将 curl 命令转换为 Invoke-WebRequest。`
   );
 }
 
@@ -67,3 +73,32 @@ export const ERROR_DESIGN_TOKENS = (msg: string): string =>
 
 export const ERROR_SLICE_SOURCE = (msg: string): string =>
   `派生多倍图切图失败：${msg}`;
+
+export const SLICES_TOOL_DESCRIPTION =
+  '按需派生蓝湖设计稿中指定的多倍切图（1x/2x/3x），写入目录下的 slices/ 子目录。未指定的切图不会下载。';
+
+export const SLICES_URL_DESCRIPTION =
+  '与 get_design_context 相同的蓝湖设计稿详情链接。';
+
+export const SLICES_DIR_DESCRIPTION =
+  '已存在的设计稿目录（包含 context.md），切图写入其 slices/ 子目录。';
+
+export const SLICES_NAMES_DESCRIPTION =
+  '需要派生的切图文件名列表，如 icon-3.png，与 context.md 中映射的文件名一致。';
+
+export const ERROR_SLICES_DISABLED = '已启用 skip-slices，无法派生切图。';
+
+export const ERROR_SLICE_DIR_MISSING = (dir: string): string =>
+  `目录中缺少 context.md：${dir}`;
+
+export const ERROR_SLICE_NAMES_UNKNOWN = (
+  unknown: string[],
+  available: string[]
+): string =>
+  `context.md 中找不到切图：${unknown.join('、')}。可用切图：${available.join('、')}`;
+
+export const SLICES_WRITTEN = (names: string[]): string =>
+  `已派生切图（写入 slices/）：${names.join('、')}`;
+
+export const SLICES_NO_SOURCE = (names: string[]): string =>
+  `以下切图没有 4x 源，无法派生，请改用 context.md 中对应的 curl 命令下载：${names.join('、')}`;

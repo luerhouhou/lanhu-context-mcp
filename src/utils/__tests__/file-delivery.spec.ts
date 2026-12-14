@@ -3,7 +3,11 @@ import { mkdtemp, readFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { resolve as resolvePath } from 'path';
 import { afterEach, beforeEach } from 'vitest';
-import { sanitizeDesignDirName, writeDesignFiles } from '../file-delivery.ts';
+import {
+  sanitizeDesignDirName,
+  writeDesignFiles,
+  writeSlices
+} from '../file-delivery.ts';
 
 describe('sanitizeDesignDirName', () => {
   test('keeps simple ASCII names and appends 8-char image id prefix', () => {
@@ -125,14 +129,16 @@ describe('writeDesignFiles', () => {
     expect(result.files.preview).toBeUndefined();
   });
 
-  test('writes derived slices into the slices/ subdirectory', async () => {
+  test('writeSlices writes derived slices into the slices/ subdirectory', async () => {
     const result = await writeDesignFiles({
       outDir: tmpRoot,
       imageId: 'img5',
       designName: 'WithSlices',
-      contextBody: 'body',
-      slices: [{ fileName: 'icon-1@2x.png', data: Buffer.from('png-2x') }]
+      contextBody: 'body'
     });
+    await writeSlices(result.dir, [
+      { fileName: 'icon-1@2x.png', data: Buffer.from('png-2x') }
+    ]);
     const written = await readFile(
       resolvePath(result.dir, 'slices', 'icon-1@2x.png')
     );

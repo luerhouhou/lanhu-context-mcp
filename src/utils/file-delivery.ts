@@ -25,8 +25,6 @@ export interface FileDeliveryInput {
    */
   contextBody: string;
   previewBuffer?: Buffer;
-  /** Derived slices written into `<designDir>/slices/`. */
-  slices?: SliceFile[];
 }
 
 export interface FileDeliveryResult {
@@ -105,18 +103,22 @@ export async function writeDesignFiles(
     preview = await writeBinary(previewPath, input.previewBuffer, 'image/png');
   }
 
-  if (input.slices && input.slices.length > 0) {
-    const slicesDir = resolvePath(designDir, SLICES_DIR_NAME);
-    await mkdir(slicesDir, { recursive: true });
-    for (const slice of input.slices) {
-      await writeFile(resolvePath(slicesDir, slice.fileName), slice.data);
-    }
-  }
-
   return {
     dir: designDir,
     files: { context, preview }
   };
+}
+
+/** Writes derived slices into `<designDir>/slices/`. */
+export async function writeSlices(
+  designDir: string,
+  slices: SliceFile[]
+): Promise<void> {
+  const slicesDir = resolvePath(designDir, SLICES_DIR_NAME);
+  await mkdir(slicesDir, { recursive: true });
+  for (const slice of slices) {
+    await writeFile(resolvePath(slicesDir, slice.fileName), slice.data);
+  }
 }
 
 async function writeText(

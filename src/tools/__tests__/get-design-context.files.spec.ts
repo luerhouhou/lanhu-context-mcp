@@ -8,6 +8,7 @@ import * as lanhuApi from '../../services/lanhu-api.ts';
 import * as designTokens from '../../utils/design-tokens.ts';
 import * as fileDelivery from '../../utils/file-delivery.ts';
 import * as schemaToHtml from '../../utils/schema-to-html.ts';
+import * as sliceSources from '../../utils/slice-sources.ts';
 import * as urlParser from '../../utils/url-parser.ts';
 import { registerGetDesignContext } from '../get-design-context.ts';
 import type { ServerConfig } from '../../config.ts';
@@ -152,6 +153,25 @@ describe('get_design_context — mode=files', () => {
 
     const preview = await stat(resolvePath(designDir, 'preview.png'));
     expect(preview.size).toBeGreaterThan(0);
+  });
+
+  test('does not derive or write slices before confirmation', async () => {
+    setupHappyPathMocks();
+    const derive = vi.spyOn(sliceSources, 'deriveMappingSlices');
+    const { handler } = createToolHarness({
+      promptLang: 'en-US',
+      mode: 'files',
+      outDir: tmpRoot
+    });
+
+    await handler({ url: 'https://example.com' });
+
+    expect(derive).not.toHaveBeenCalled();
+    const designDir = resolvePath(tmpRoot, 'Home-Screen-img-1');
+    await expect(access(resolvePath(designDir, 'slices'))).rejects.toThrow();
+    const bundle = await readFile(resolvePath(designDir, 'context.md'), 'utf8');
+    expect(bundle).toContain('get_design_slices');
+    expect(bundle).toContain('fallback only');
   });
 
   test('writes under server config.outDir', async () => {
