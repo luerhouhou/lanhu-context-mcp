@@ -80,7 +80,6 @@
     "format": "prettier --cache --write .",
     "prepublishOnly": "pnpm run build",
     "release": "bumpp",
-    "preinstall": "npx only-allow pnpm",
     "postinstall": "simple-git-hooks"
   },
   "dependencies": {
@@ -120,6 +119,9 @@
   "lint-staged": {
     "*.{json,jsonc,md,yml,yaml,css,html}": [
       "prettier --cache --write"
+    ],
+    "src/**/*": [
+      "sh -c 'pnpm build && git add dist'"
     ],
     "*.{js,mjs,cjs,ts,mts,cts,tsx,vue}": [
       "eslint --cache --fix",
