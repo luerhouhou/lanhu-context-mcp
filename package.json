@@ -80,7 +80,7 @@
     "format": "prettier --cache --write .",
     "prepublishOnly": "pnpm run build",
     "release": "bumpp",
-    "postinstall": "simple-git-hooks"
+    "prepare": "simple-git-hooks"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
